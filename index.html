@@ -27,6 +27,7 @@ William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, N
 <p>
 [<a href="paper_iros26_rmr.pdf">pdf</a>]
 [<a href="https://github.com/badinkajink/hand/tree/main">code</a>]
+[<a href="https://cad.onshape.com/documents/899e2a54786fd52b7a89b73f/w/b2562eff0a078bcec691453e/e/b32251ce07dd5404c81809c0?renderMode=0&uiState=6a9874beee29b1a944ad9fd6">CAD</a>]
 [<a href="#bibtex">bibtex</a>]
 </p>
 
@@ -56,6 +57,8 @@ DoF, so the finger base positions can be reprogrammed rather than rebuilt. Each 
 "manipulation" DoF (MCP yaw, MCP pitch, PIP pitch) actuated by serial-bus servos, for 15 DoF total. The same
 design is evaluated fixed to a bench mount and mounted on a UR5 arm (below, A), matching a MuJoCo simulation
 model (below, C) used for morphology search.
+<hr>
+CAD link: <a href="https://cad.onshape.com/documents/899e2a54786fd52b7a89b73f/w/b2562eff0a078bcec691453e/e/b32251ce07dd5404c81809c0?renderMode=0&uiState=6a9874beee29b1a944ad9fd6" >Onshape</a>
 </p>
 
 <img src="images/tripanel.jpg" alt="UR5 mount, CAD assembly, and simulated hand"><br>
@@ -71,8 +74,8 @@ We sampled 8,198 morphologies with a scrambled Sobol sequence over the six gantr
 simulation to 227 candidates, and evaluated eight on hardware (D1&ndash;D6, D8 top-ranked, plus a manually
 tuned D7) on an in-hand cylinder reorientation task, 10 trials each. Reorientation succeeded in 51/80 (64%)
 trials, with four designs (D1, D2, D4, D7) holding the cylinder in 9 or 10 of 10 trials. Simulated and
-measured alignment correlated only moderately (Spearman &rho; = 0.50, p = 0.21), suggesting simulation
-captures coarse morphology structure but not fine-grained contact stability.
+measured alignment correlated only moderately (Spearman &rho; = 0.50, p = 0.21),
+suggesting, for the evaluated open-loop control method, simulation captures coarse morphology structure but not fine-grained contact stability.
 </p>
 
 <img src="images/results.png" alt="Simulated vs. measured shaft alignment across eight morphologies">
