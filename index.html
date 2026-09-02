@@ -9,7 +9,7 @@ body { font-family: "Times New Roman", Times, serif; font-size: 17px; color: #00
 
   h1 { font-size: 24px; margin-bottom: 4px; }
   h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 40px; }
-  img { max-width: 100%; border: 1px solid #000; }
+  img, video { max-width: 100%; border: 1px solid #000; }
   .caption { font-size: 14px; margin: 4px 0 20px; }
   pre { background: #f2f2f2; padding: 10px; overflow-x: auto; font-size: 14px; }
 </style>
@@ -32,8 +32,8 @@ William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, N
 
 <hr>
 
-<img src="images/hand.jpg" alt="SR2 Hand mounted on a UR5 arm"><br>
-<span class="caption"><em>SR&sup2; Hand, a self-reconfigurable three-finger hand, mounted on a UR5 arm.</em></span>
+<video src="videos/hero.mp4" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>D1 reorienting a cylinder in-hand, real time.</em></span>
 
 <h2>Abstract</h2>
 <p>
@@ -62,6 +62,9 @@ model (below, C) used for morphology search.
 <span class="caption"><em>(A) Hand mounted on a UR5 arm. (B) CAD assembly of the gantry and finger mechanism.
 (C) Simulated model at a near-grasp keyframe, with per-finger workspaces overlaid.</em></span>
 
+<video src="videos/reconfig_5x.mp4" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>The three finger bases reconfiguring along their XY gantries, sped up 5x.</em></span>
+
 <h2>Hardware Results</h2>
 <p>
 We sampled 8,198 morphologies with a scrambled Sobol sequence over the six gantry coordinates, filtered in
@@ -77,6 +80,12 @@ captures coarse morphology structure but not fine-grained contact stability.
 <span class="caption"><em>Simulated alignment prediction (orange) vs. bench-measured alignment (blue) for
 each of the eight evaluated morphologies, ordered by simulated rank.</em></span>
 
+<video src="videos/6689_pair.mp4" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>Two D1 trials, side by side, real time.</em></span>
+
+<video src="videos/1364_pair.mp4" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>D3: a near slip that's still held (left) versus a drop (right), real time.</em></span>
+
 <h2>Bi-level Co-design</h2>
 <p>
 Beyond the fixed reorientation task above, we are building out SR&sup2; Hand as a platform for closed-loop
@@ -91,8 +100,7 @@ and repeat the search. See the paper for the full formulation and a list of near
 The hand is built from off-the-shelf steppers, servos, laser-cut acrylic, and 3D-printed links &mdash; about
 $1,100 total build cost, control electronics and sensing included (full bill of materials in the paper).
 Firmware, control code, and CAD are open-sourced at
-<a href="https://github.com/badinkajink/hand/tree/main">github.com/badinkajink/hand</a>. Video demonstrations
-are on the way.
+<a href="https://github.com/badinkajink/hand/tree/main">github.com/badinkajink/hand</a>.
 </p>
 
 <h2>Citation</h2>
