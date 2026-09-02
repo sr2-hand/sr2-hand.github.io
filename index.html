@@ -1,1 +1,118 @@
-hellow world
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SR² Hand</title>
+<style>
+body { font-family: "Times New Roman", Times, serif; font-size: 17px; color: #000; background: #fff;
+    max-width: 700px; margin: 30px auto; }
+
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 40px; }
+  img { max-width: 100%; border: 1px solid #000; }
+  .caption { font-size: 14px; margin: 4px 0 20px; }
+  pre { background: #f2f2f2; padding: 10px; overflow-x: auto; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>A Self-Reconfigurable Hand for Sim-to-Real Verification of Optimized Morphologies</h1>
+
+<p>
+William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, Nikolaus Correll<sup>1,2</sup><br>
+<sup>1</sup>University of Colorado Boulder &nbsp; <sup>2</sup>University of Notre Dame<br>
+<sup>*</sup>Equal contribution
+</p>
+
+<p>
+[<a href="paper_iros26_rmr.pdf">pdf</a>]
+[<a href="https://github.com/badinkajink/hand/tree/main">code</a>]
+[<a href="#bibtex">bibtex</a>]
+</p>
+
+<hr>
+
+<img src="images/hand.jpg" alt="SR2 Hand mounted on a UR5 arm"><br>
+<span class="caption"><em>SR&sup2; Hand, a self-reconfigurable three-finger hand, mounted on a UR5 arm.</em></span>
+
+<h2>Abstract</h2>
+<p>
+The optimal form of a hand depends on the task at hand. Design of an "optimal" robotic hand is made further
+challenging by simulation-to-reality mismatch and manufacturing &amp; assembly constraints, which prevent
+high-throughput iteration and evaluation. To explore these challenges, we propose SR&sup2; Hand, a
+self-reconfigurable three-finger hand spanning a 170&nbsp;mm &times; 160&nbsp;mm XY finger mounting space,
+configured by three XY gantries. Each finger is comprised of three independently actuated joints: one
+abduction &amp; adduction joint and two flexion &amp; extension joints. We describe design and control of
+this 15-DoF platform in simulation and on hardware, presenting hardware results on an in-hand reorientation
+task across eight hands selected from 8000 sampled morphologies. We then propose sim-to-real bi-level
+optimization of morphology and control for an arbitrary task and object set. We open-source the hand design
+and software (see below).
+</p>
+
+<h2>Platform</h2>
+<p>
+Each of the three fingers is mounted on an independently actuated XY gantry &mdash; six motorized "morphology"
+DoF, so the finger base positions can be reprogrammed rather than rebuilt. Each finger then contributes three
+"manipulation" DoF (MCP yaw, MCP pitch, PIP pitch) actuated by serial-bus servos, for 15 DoF total. The same
+design is evaluated fixed to a bench mount and mounted on a UR5 arm (below, A), matching a MuJoCo simulation
+model (below, C) used for morphology search.
+</p>
+
+<img src="images/tripanel.jpg" alt="UR5 mount, CAD assembly, and simulated hand"><br>
+<span class="caption"><em>(A) Hand mounted on a UR5 arm. (B) CAD assembly of the gantry and finger mechanism.
+(C) Simulated model at a near-grasp keyframe, with per-finger workspaces overlaid.</em></span>
+
+<h2>Hardware Results</h2>
+<p>
+We sampled 8,198 morphologies with a scrambled Sobol sequence over the six gantry coordinates, filtered in
+simulation to 227 candidates, and evaluated eight on hardware (D1&ndash;D6, D8 top-ranked, plus a manually
+tuned D7) on an in-hand cylinder reorientation task, 10 trials each. Reorientation succeeded in 51/80 (64%)
+trials, with four designs (D1, D2, D4, D7) holding the cylinder in 9 or 10 of 10 trials. Simulated and
+measured alignment correlated only moderately (Spearman &rho; = 0.50, p = 0.21), suggesting simulation
+captures coarse morphology structure but not fine-grained contact stability.
+</p>
+
+<img src="images/results.png" alt="Simulated vs. measured shaft alignment across eight morphologies">
+<br>
+<span class="caption"><em>Simulated alignment prediction (orange) vs. bench-measured alignment (blue) for
+each of the eight evaluated morphologies, ordered by simulated rank.</em></span>
+
+<h2>Bi-level Co-design</h2>
+<p>
+Beyond the fixed reorientation task above, we are building out SR&sup2; Hand as a platform for closed-loop
+co-design: an inner loop optimizes a controller for a given morphology, an outer loop searches morphology
+using the resulting performance, and top candidates are instantiated on hardware to correct the simulator
+and repeat the search. See the paper for the full formulation and a list of near-term hardware upgrades
+(state estimation, actuator system ID, sensorized fingertips, an added phalange-length DoF).
+</p>
+
+<h2 id="code">Hardware &amp; Code</h2>
+<p>
+The hand is built from off-the-shelf steppers, servos, laser-cut acrylic, and 3D-printed links &mdash; about
+$1,100 total build cost, control electronics and sensing included (full bill of materials in the paper).
+Firmware, control code, and CAD are open-sourced at
+<a href="https://github.com/badinkajink/hand/tree/main">github.com/badinkajink/hand</a>. Video demonstrations
+are on the way.
+</p>
+
+<h2>Citation</h2>
+<pre id="bibtex">@misc{xie2026sr2hand,
+  title  = {A Self-Reconfigurable Hand for Sim-to-Real Verification of Optimized Morphologies},
+  author = {Xie, William and Antieau, Lyle and Chen, Jason and Correll, Nikolaus},
+  year   = {2026},
+  note   = {under review}
+}</pre>
+
+<h2>Acknowledgements</h2>
+<p>
+William Xie is supported by an NSF Graduate Research Fellowship. This work is supported by ARPA-E grant
+DEAR0001966. This work used NCSA DeltaAI at the University of Illinois Urbana-Champaign through allocation
+CIS251421 from the ACCESS program, supported by NSF grants #2138259, #2138286, #2138307, #2137603, and
+#2138296.
+</p>
+
+<hr>
+<p><small>Last updated September 2026.</small></p>
+
+</body>
+</html>
