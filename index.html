@@ -89,14 +89,26 @@ each of the eight evaluated morphologies, ordered by simulated rank.</em></span>
 <video src="videos/1364_pair.mp4" autoplay muted loop playsinline></video><br>
 <span class="caption"><em>D3: a near slip that's still held (left) versus a drop (right), real time.</em></span>
 
-<h2>Bi-level Co-design</h2>
 <p>
-Beyond the fixed reorientation task above, we are building out SR&sup2; Hand as a platform for closed-loop
-co-design: an inner loop optimizes a controller for a given morphology, an outer loop searches morphology
-using the resulting performance, and top candidates are instantiated on hardware to correct the simulator
-and repeat the search. See the paper for the full formulation and a list of near-term hardware upgrades
-(state estimation, actuator system ID, sensorized fingertips, an added phalange-length DoF).
+All eight deployed hands are relatively compact; falling in the 30th percentile
+of the sampled population in thumb-to-pair (index & middle) span, and seven below the 31st percentile of inter-pair span.
+<img src="images/fig_population_plane.png" alt="Thumb-pair span vs. inter-pair span across 6600 hardware-feasible samples.">
+
+
 </p>
+
+<h2>What's next</h2>
+<p>
+Beyond the fixed reorientation task above, we are building SR² Hand toward hardware-in-the-loop co-design.
+Simulation can optimize control and rank large morphology sets; the hand can then programmatically instantiate
+selected designs, measure their real-world performance, and use those measurements to correct the simulated
+morphology landscape. We are also studying how quickly controllers can adapt as morphology changes, with the
+goal of making large-scale evaluation morphology-limited rather than policy-limited.
+There are some more ideas in the paper.
+<br><br>
+<video src="videos/ur5.mp4" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>We also hope to transfer longer-horizon dexterous tasks from simulation to hardware.</em></span>
+
 
 <h2 id="code">Hardware &amp; Code</h2>
 <p>
