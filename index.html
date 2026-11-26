@@ -6,21 +6,40 @@
 <title>SR² Hand</title>
 <style>
 body { font-family: "Times New Roman", Times, serif; font-size: 17px; color: #000; background: #fff;
-    max-width: 700px; margin: 30px auto; padding: 0 16px; }
-
-  h1 { font-size: 24px; margin-bottom: 4px; }
-  h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 40px; }
-  img, video { max-width: 100%; border: 1px solid #000; }
-  .caption { font-size: 14px; margin: 4px 0 20px; }
+    max-width: 960px; margin: 30px auto; padding: 0 16px; }
+h1, h2, p, dl, .text { max-width: 700px; margin-left: auto; margin-right: auto; }
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 44px; }
+img, video { max-width: 100%; border: 1px solid #000; }
+.caption { font-size: 14px; margin-top: 4px; margin-bottom: 18px; }
+.row { display: flex; gap: 14px; flex-wrap: wrap; }
+.row > div { flex: 1 1 380px; min-width: 0; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: "Times New Roman", Times, serif; }
+.map { cursor: crosshair; border: 1px solid #000; user-select: none; }
+canvas.mj { width: 100%; aspect-ratio: 4 / 3; border: 1px solid #000; display: block; background: #26384a; }
+video.film { width: 100%; aspect-ratio: 4 / 3; display: block; background: #fff; }
+.label { font-size: 14px; margin-top: 3px; }
+#info, #scores { font-size: 15px; }
+#controls { margin: 12px auto 10px; font-size: 15px; line-height: 2; max-width: 960px; }
+#controls select, #controls button { font-family: inherit; font-size: 15px; max-width: 100%; }
+#controls label { white-space: nowrap; }
+#time { width: 240px; vertical-align: middle; }
+#chart { border: 1px solid #000; margin-top: 12px; }
+#scatter { border: 1px solid #000; max-width: 400px; }
+.pair { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; max-width: 960px; margin: 14px auto 0; }
+.pair > div { flex: 1 1 300px; min-width: 0; }
+dl { font-size: 15px; } dt { font-style: italic; margin-top: 6px; } dd { margin-left: 18px; }
 </style>
+<script type="importmap">{"imports": {"three": "./js/three.module.min.js"}}</script>
 </head>
 <body>
 
 <h1>SR² Hand</h1>
 
 <p>
-A robot hand with three fingers that moves its own finger bases. It was built to test on hardware how a hand's layout
-should change with the size of the object it manipulates.
+A robot hand with three fingers that moves its own finger bases. It was built to test on hardware the layout rankings
+made in simulation, and how a hand's layout should change with the size of the object it manipulates.
 </p>
 
 <p>
@@ -30,69 +49,210 @@ William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, N
 </p>
 
 <p>
-[<a href="trials.html">trial viewer</a>]
-[<a href="landscape.html">layout landscapes</a>]
+[<a href="#layouts">layouts</a>]
+[<a href="#twists">trials</a>]
+[<a href="#palm">scale</a>]
 [<a href="https://cad.onshape.com/documents/899e2a54786fd52b7a89b73f/w/b2562eff0a078bcec691453e/e/b32251ce07dd5404c81809c0?renderMode=0&uiState=6a9874beee29b1a944ad9fd6">CAD</a>]
 </p>
 
-<hr>
+<hr style="max-width: 700px">
 
+<div class="text">
 <video src="videos/twist_reconfigure.mp4" poster="images/twist_reconfigure_poster.jpg" autoplay muted loop playsinline></video><br>
 <span class="caption"><em>The hand twists a 40&nbsp;mm sphere at layout (105, 70)&nbsp;mm, moves its finger bases to
 (70, 110)&nbsp;mm at 8× speed, and twists the sphere again in real time.</em></span>
+</div>
 
 <h2>Hand-object scale under executed manipulation</h2>
 <p>
 Borràs and Dollar found in 2015 that a three-fingered hand reaches the most object poses when its palm is wider than
-the object by about one finger length. The finger bases should then move outward one for one with the
-object's radius. That analysis is kinematic, with rigid point contacts and no controller. We test the rule with executed
-manipulation on a hand that moves its own finger bases. Each of its three fingers has three servo joints and rides on an
-XY gantry: 15 actuated joints, six of which place the finger bases. In the layouts tested so far, the three bases form a symmetric tripod described by two numbers. They are x, the
-distance from the thumb to the index-middle pair, and y, the distance between index and middle, in mm.
+the object by about one finger length. The finger bases should then move outward one for one with the object's
+radius. That analysis is kinematic, with rigid point contacts and no controller. We test the rule with executed
+manipulation on a hand that moves its own finger bases. Each of its three fingers has three servo joints and rides on
+an XY gantry: 15 actuated joints, six of which place the finger bases. In the layouts tested so far, the three bases
+form a symmetric tripod described by two numbers. They are x, the distance from the thumb to the index-middle pair,
+and y, the distance between index and middle, in mm. Every layout is simulated before it runs, so the same trials
+also test the simulated ranking of the layouts against the hand.
 </p>
 
-<h2>Calibrated simulation of every layout</h2>
+<h2 id="layouts">Predicted twist landscapes of the finger layouts</h2>
 <p>
-Each layout is simulated before it runs on the hand. The simulation was calibrated on the hand: its servos and gears were
-identified on the bench, its tangential contact is soft, and its friction was fitted to the trials. Each fingertip can
-be simulated as point contacts or as 1,018 small spheres, so that a pressed fingertip resists twisting like a soft pad.
-The predictions average the two. Against the trials at friction 0.4, the spheres erred less on the 67&nbsp;mm sphere:
-0.156 against 0.208 in mean absolute error per layout. On the 40&nbsp;mm sphere point contacts erred less, 0.122 against
-0.149. One controller drives every layout because it takes the hand's geometry as input.
-With point contacts, a GPU simulates 2,016 hands at once, about 120,000 twists per GPU-hour.
+Each square is one layout, coloured by the tracking score predicted in simulation for turning a sphere 90° in the
+hand. Circles mark the layouts that the hand ran at 1.0&nbsp;N, coloured by its mean score. Click a square, or drag
+the mouse across a map, to move the simulated hand's finger bases there. Its fingers then close on each sphere in that
+layout's best grasp. Drag either view to turn both.
 </p>
 
-<h2>Simulated and measured twists</h2>
-<p>
-From 20 to 23 November the hand ran 426 twists. Of these, 209 turned a 40&nbsp;mm sphere at 52 layouts and 217 a
-67&nbsp;mm sphere at 41 layouts. The tracking score is 1 when the sphere follows the commanded 90° turn and 0 when it stays still or
-drops. At 40&nbsp;mm, predictions written before the trials reached a rank correlation of 0.58 on the first 56 plans. In
-a blind test of 13 plans on new layouts, they reached 0.90, with a mean absolute error of 0.157. Every plan was also
-simulated at the friction fitted to the first 48 plans. At 40&nbsp;mm the rank correlation between these scores and
-the hand's was 0.64, with a mean absolute error of 0.137. At 67&nbsp;mm, where 38 of the 41 layouts were simulated before
-their trials, the correlation was 0.22 and the error 0.178. The palm radius is the mean distance of the finger bases
-from the sphere's axis. With the 40&nbsp;mm sphere the hand's score fell from 0.62 at palm radii under 50&nbsp;mm to
-0.30&ndash;0.41 beyond 70&nbsp;mm. With the 67&nbsp;mm sphere it stayed at 0.55&ndash;0.62 from 50 to 90&nbsp;mm.
-</p>
-<a href="trials.html"><img src="images/trial_viewer.jpg" alt="Bench film, simulation replay and the sphere's turn for one trial"></a><br>
-<span class="caption"><em>A trial at layout (105, 100) mm with the 67&nbsp;mm sphere, a simulated run of its plan
-(grey) with the hand's measured pose (amber), and the sphere's turn.</em>
-[<a href="trials.html">trial viewer</a>]</span>
+<div class="row">
+  <div><svg id="map40" class="map" viewBox="0 0 370 370"></svg></div>
+  <div><svg id="map67" class="map" viewBox="0 0 370 370"></svg></div>
+</div>
+<svg id="legend" viewBox="0 0 560 34" style="max-width: 560px; margin: 4px auto 0"></svg>
+<div class="row" style="margin-top: 12px">
+  <div><canvas id="view40" class="mj" aria-label="The simulated hand holding the 40 mm sphere"></canvas>
+    <div class="label" id="label40"></div></div>
+  <div><canvas id="view67" class="mj" aria-label="The simulated hand holding the 67 mm sphere"></canvas>
+    <div class="label" id="label67"></div></div>
+</div>
+<p id="info"></p>
+<p class="caption"><em>Squares: predicted tracking score of each layout's best grasp among 16, counting only grasps
+whose simulated twist keeps the fingers 10&nbsp;mm apart; grey: no such grasp. Circles: layouts run on the hand with HOM
+at 1.0&nbsp;N, coloured by the mean of their trials; small black dots: layouts run at 2.5&nbsp;N only. Star: the best
+predicted layout at that size. Simulation: closed-loop HOM at 1.0&nbsp;N, point contact, friction 0.4, the mean of
+three seeds. Views: the simulation's MuJoCo model of the hand in the style of MuJoCo's own viewer, with carriages and
+links in purple, servos in black and the printed fingertips in orange. The pale plates are the gantries' travel under
+the palm. The sphere stands on its post, where the hand grasps it before the lift.</em></p>
 
-<h2>Layout and sphere size in simulation and on the hand</h2>
+<h2 id="twists">Simulated and measured twists</h2>
 <p>
-In simulation, the band of good layouts moved outward with the sphere. These are the layouts within 80&nbsp;% of each
-size's best score. From the 40&nbsp;mm to the 67&nbsp;mm sphere, their mean palm radius grew 0.93&nbsp;mm per mm of
-sphere radius, close to the rule's one for one. The 95&nbsp;% interval is 0.74&ndash;1.12. With cutoffs at 75 and
-85&nbsp;% of the best, the slope is 0.92 and 0.72. The few best layouts did not move. On the hand, over the 61 layouts
-run at 1.0&nbsp;N with trials through 23 November, the band's mean palm radius grew from 63.0 to 77.8&nbsp;mm. That is
-1.10&nbsp;mm per mm, with a 95&nbsp;% interval of 0.37&ndash;1.66, against 1.15 in the simulation of the same
-layouts.
+From 20 to 23 November the hand ran 426 twists. Of these, 209 turned a 40&nbsp;mm sphere at 52 layouts. The other
+217 turned a 67&nbsp;mm sphere at 41 layouts. The tracking score is 1 when the sphere follows the commanded 90° turn and 0 when it
+stays still or drops. At 40&nbsp;mm, predictions written before the trials reached a rank correlation of 0.58 on the
+first 56 plans. In a blind test of 13 plans on new layouts, they reached 0.90, with a mean absolute error of 0.157.
+Every plan was also simulated at friction 0.4, the value fitted to the first 48 plans. At 40&nbsp;mm the rank
+correlation between these scores and the hand's was 0.64, with a mean absolute error of 0.137. At 67&nbsp;mm, where
+38 of the 41 layouts were simulated before their trials, the correlation was 0.22 and the error 0.178. Pick a plan, or
+a mark in the scatter, to see one of its trials beside a simulation of the same plan.
 </p>
-<a href="landscape.html"><img src="images/landscapes.jpg" alt="Predicted tracking over the layout plane for the 40 and 67 mm spheres"></a><br>
-<span class="caption"><em>Predicted tracking over the layout (x, y) for the 40 and 67&nbsp;mm spheres, with the hand's
-mean scores at 1.0&nbsp;N in circles (dots: run at 2.5&nbsp;N only); grey: no grasp keeps the fingers 10&nbsp;mm
-apart.</em> [<a href="landscape.html">layout landscapes</a>]</span>
+
+<div id="controls">
+Plan: <select id="pick"></select><br>
+<button id="play">Pause</button>
+<select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+<input id="time" type="range" min="0" max="1000" value="0">
+<span id="tlabel">t = 0.00 s</span>
+<button id="camview" title="Return the simulation's view to the bench camera's calibrated pose">Camera view</button>
+<label><input id="ghost" type="checkbox" checked> hand's measured pose</label>
+</div>
+<div class="row">
+  <div><video id="video" class="film" muted playsinline loop preload="auto"></video>
+    <div class="label">Hand, bench camera (real time)</div></div>
+  <div><canvas id="sim" class="mj" aria-label="Simulation of the same plan with the hand's measured pose"></canvas>
+    <div class="label">Simulation of the same plan, with the hand's measured pose in amber; drag to turn</div></div>
+</div>
+<svg id="chart" viewBox="0 0 760 230"></svg>
+<p id="scores"></p>
+<div class="pair">
+  <div><svg id="scatter" viewBox="0 0 400 400"></svg></div>
+  <div><p class="caption" style="margin-top: 0"><em>Each mark is one plan group: the mean of its trials on the hand
+  against the mean of its six simulated runs at friction 0.4. Circles: 40&nbsp;mm sphere; squares: 67&nbsp;mm sphere.
+  Hollow marks: the hand lost the sphere in at least one trial. The line is equality. Click a mark to show that group
+  above.</em></p>
+  <p class="caption"><em>In the chart, the sphere's turn about the palm normal is counted from 2&nbsp;s, where the
+  score's window (grey) opens. Simulation: MuJoCo 3.6 with the hand's servos identified at 7.5&nbsp;V, gears that the
+  load cannot backdrive and friction 0.4. It runs closed loop: the simulated controller reads the simulated sphere, as
+  the hand's controller reads the tracked one. A plan's simulated score is the mean of six runs, point contact and
+  1&nbsp;mm sphere pads at three seeds each; the run drawn is the one nearest that mean. Amber: the hand's joints as its
+  servos read them and the sphere as its tags were tracked. The amber sphere's axes are turned about its stem onto the
+  simulated sphere's at 2&nbsp;s. The red and blue segments are each sphere's two axes across its stem.</em></p></div>
+</div>
+
+<h2 id="choosing">Choosing a layout from simulation</h2>
+<p>
+A designer who trusts simulation builds the layout ranked first there. Over the 314 twists at 1.0&nbsp;N on 61
+layouts, that first choice was compared with the hand's best layout. The three MuJoCo contact models, calibrated as
+described below, ranked the 20 layouts of the 40&nbsp;mm sphere at &rho; = 0.56 to 0.71. Each model's three
+highest-ranked layouts included (75, 115)&nbsp;mm, which tracked 0.74 in 3 of 3 trials. Most of these layouts ran 2 or 3
+trials, too few to name the hand's best at this size. A choice made from half of the hand's trials, and scored on the
+other half, fell 0.26 short of the best layout. The same models ranked the 41 layouts of the 67&nbsp;mm sphere at &rho; = 0.17 to 0.30. There the hand's
+best layout, (135, 140)&nbsp;mm, tracked 0.81 in 5 of 5 trials. In the three models it ranked 17th, 18th and 26th.
+Their first choices tracked 0.14 to 0.24 lower on the hand. Chosen from half of the hand's trials, the best layout was
+(135, 140)&nbsp;mm in all 2,000 splits. Under Newton's hydroelastic contact it ranked 37th of 41. On the hand, HOM
+also kept the fingers apart with a clearance term, which was left out of these simulations. With the term added at
+67&nbsp;mm, the first choices of point contact and the sphere pads tracked 0.16 and 0.24 lower on the hand. These two
+models ranked the hand's best layout 26th and 31st.
+</p>
+
+<h2>Simulators, contact models and controllers</h2>
+<p>
+Each layout is simulated in MuJoCo with the hand's servos identified on the bench. The calibration took three steps.
+Identification raised the servos' torque from 0.18 to 0.27&nbsp;N&nbsp;m. Lowering MuJoCo's impratio from 100 to 1 made
+tangential contact soft, and friction fitted to the first 48 plans fell from 1.0 to 0.4. Each fingertip can be
+simulated as point contact, as point contact with torsional friction (MuJoCo's condim 4), or as 1,018 small spheres
+that resist twisting like a soft pad. At 40&nbsp;mm the calibration lowered the three models' mean absolute error per
+layout from 0.22&ndash;0.25 to 0.12&ndash;0.15. At 67&nbsp;mm the spheres stayed at 0.16, and the other two models
+rose from 0.16 to 0.20&ndash;0.21.
+</p>
+<p>
+One controller drives every layout. In HOM, Wang et al.'s hand-object mechanism, the contacts are treated as joints,
+and each finger is commanded by its velocity relative to the sphere. The controllers were compared in MuJoCo-Warp, MuJoCo
+on a GPU, with the sphere pads at friction 1.0. On 45 layouts at six seeds, HOM tracked at 0.66 without a drop. It ranked
+the 331 layouts of the 40&nbsp;mm sphere in 3&nbsp;min. Annealed sampling of offsets to HOM's servo targets, after
+DIAL-MPC, tracked at 0.83 but would need 6.1&nbsp;h for that ranking. UHAS, a controller trained by reinforcement
+learning across hands, tracked at 0.72 and dropped the sphere in 11&nbsp;% of rollouts. The controllers ordered the
+layouts differently, at &rho; = &minus;0.04 to 0.39 against HOM. Residual policies add a learned correction to HOM's
+command every 20&nbsp;ms. Three were trained by PPO in simulation, each from one seed. With them, HOM's tracking on the
+same 45 layouts rose to 0.81&ndash;0.88. The servo targets then reversed direction 3.8 to 6.7 times per second,
+against 1.3 times under HOM alone.
+</p>
+<p>
+One HOM twist took 3.2&nbsp;s of CPU in MuJoCo with point contact, 5.0&nbsp;s with the spheres and 67&nbsp;s in
+Drake. At that rate Drake would need 4.5 days on one core for the ranking. In Newton, with the simulation on a GPU in
+batches of 24 and HOM on the CPU, a twist took 2.7&nbsp;s of wall time. HOM's tracking on the 45 layouts changed with
+the simulator. In MuJoCo on the CPU it was 0.60 with point contact and 0.61 with the spheres. In Newton it was 0.53
+with point contact and 0.41 with hydroelastic contact, where the sphere fell in 19&nbsp;% of rollouts.
+</p>
+
+<h2 id="palm">Palm radius against the sphere's size</h2>
+<p>
+The palm radius is the mean distance of the three finger bases from the sphere's axis. The band of good layouts is
+the set within 80&nbsp;% of a size's best score. In simulation the band's mean palm radius grew from 63.7&nbsp;mm
+(102 layouts) at 40&nbsp;mm to 76.3&nbsp;mm (86 layouts) at 67&nbsp;mm. That is 0.93&nbsp;mm per mm of sphere radius,
+with a 95&nbsp;% interval of 0.74 to 1.12. With cutoffs at 75 and 85&nbsp;% of the best, the slope is 0.92 and 0.72.
+On the hand, over the 61 layouts run at 1.0&nbsp;N, the band grew from 63.0&nbsp;mm (9 layouts) to 77.8&nbsp;mm (16
+layouts). That is 1.10&nbsp;mm per mm, with an interval of 0.37 to 1.66, and the simulation of the same layouts gives
+1.15. Growth in proportion to the sphere would have put the 67&nbsp;mm band at 105.5&nbsp;mm. With the 40&nbsp;mm
+sphere the hand's score fell from 0.62 at palm radii under 50&nbsp;mm to 0.30&ndash;0.41 beyond 70&nbsp;mm. With the
+67&nbsp;mm sphere it stayed at 0.55&ndash;0.62 from 50 to 90&nbsp;mm.
+</p>
+<p style="font-size: 15px; margin-bottom: 4px">Show: <label><input type="radio" name="src" value="sim" checked>
+simulation</label> <label><input type="radio" name="src" value="hand"> the hand</label></p>
+<svg id="scale" viewBox="0 0 760 300" style="max-width: 760px; margin: 0 auto"></svg>
+<p class="caption"><em>Simulation: the predicted tracking score of every layout with a feasible grasp against its palm
+radius. The hand: each layout's mean measured score at 1.0&nbsp;N. Filled marks: the band within 80&nbsp;% of the
+size's best score. Solid lines: the band's mean palm radius. Dashed line: the 40&nbsp;mm band's mean moved out by the
+13.5&nbsp;mm difference in sphere radius, as Borràs and Dollar's rule predicts. Click a mark to move the hand above to
+that layout.</em></p>
+
+<h2>Unattended trials</h2>
+<p>
+The 314 twists at 1.0&nbsp;N ran over 74 hours, from 18:04 on 20 November to 19:48 on 23 November. Of these, 146
+started between 20:00 and 08:00. Consecutive trials started a median of 112&nbsp;s apart. A drift guard stops a
+trial, scored 0, when the sphere moves 30&nbsp;mm in the grasp. Of the 314 trials, 25 ended at the guard: 11 at
+40&nbsp;mm and 14 at 67&nbsp;mm. A pinch pick-up stands a dropped sphere back up, so that a series runs without a
+person at the bench.
+</p>
+
+<h2>Terms</h2>
+<dl>
+<dt>Layout (x, y)</dt><dd>The finger mounts in the palm plane: x is the distance from the thumb to the index-middle
+pair and y the distance between index and middle, in mm. The layouts lie on a 5&nbsp;mm lattice, set by the three XY
+gantries before a trial.</dd>
+<dt>Plan and plan group</dt><dd>A plan is a sphere size, a layout and a grasp of the sphere, with the controller's
+settings. These are HOM and its commanded force, or a force schedule refined by CEM in simulation. A plan group is a
+plan run with plain or with smoothed joint commands; a plan run both ways counts twice.</dd>
+<dt>Twist and tracking score</dt><dd>The controller closes the fingers by 0.8&nbsp;s and lifts the sphere from 1.6 to
+2.0&nbsp;s. It turns the sphere 20° about the palm normal and back between 2.0 and 3.0&nbsp;s, then 90° from 3.3 to
+6.3&nbsp;s. The score is 1 &minus; e/r. Here e is the RMS angle between the sphere's rotation and the commanded one
+from 2&nbsp;s to the end, and r = 59.4° is the command's own RMS. A sphere held still scores 0, and so does a dropped
+one.</dd>
+<dt>Simulated score</dt><dd>The mean score of six closed-loop simulations of a plan (point contact and sphere pads,
+three seeds each), with 0 for a simulated drop. A prediction is a simulated score written before the plan's first
+trial.</dd>
+<dt>Rank correlation &rho; and mean absolute error</dt><dd>&rho; is Spearman's correlation between the simulated and
+the measured scores of the layouts or plan groups; it is 1 when both order them alike. The mean absolute error is the
+mean of the absolute differences between the two scores.</dd>
+<dt>Palm radius and band</dt><dd>The mean distance of the three finger mounts from the sphere's vertical axis, in the
+palm plane, with the sphere where the layout's grasp puts it, in mm. A size's band is the set of layouts within
+80&nbsp;% of its best score.</dd>
+<dt>Contact models</dt><dd>Point contact resists no torque about the contact normal. Condim 4 adds torsional friction
+up to a fixed coefficient times the normal force. The sphere pads are 1,018 spheres of 0.75&nbsp;mm radius over the
+fingertip, with a stiffness from the printed tip's modulus, 2.5&nbsp;MPa. Hydroelastic contact, in Newton and Drake,
+spreads pressure over a patch. MuJoCo's impratio is the ratio of the frictional to the normal constraint impedance.</dd>
+<dt>Measured pose</dt><dd>The hand's nine joint angles, from its servos' position readings, and the sphere's pose,
+from the AprilTags on its block. Both were recorded at the controller's 50&nbsp;Hz and are drawn at 25 frames per
+second.</dd>
+</dl>
 
 <h2>Acknowledgements</h2>
 <p>
@@ -102,8 +262,21 @@ CIS251421 from the ACCESS program, supported by NSF grants #2138259, #2138286, #
 #2138296.
 </p>
 
-<hr>
-<p><small>Last updated November 2026.</small></p>
+<hr style="max-width: 700px">
+<p><small>Data: the hand's trials through 23 November 2026, the simulated landscapes of 20&ndash;21 November and the
+controller simulations through 26 November. Last updated 26 November 2026.</small></p>
 
+<script type="module">
+import { initTrials } from "./js/trialview.js";
+import { initExplorer } from "./js/explorer.js";
+const $ = (id) => document.getElementById(id);
+const trials = initTrials({ video: $("video"), canvas: $("sim"), chart: $("chart"), scatter: $("scatter"), pick: $("pick"),
+  play: $("play"), speed: $("speed"), time: $("time"), tlabel: $("tlabel"), camview: $("camview"), ghost: $("ghost"),
+  scores: $("scores") });
+initExplorer({ map40: $("map40"), map67: $("map67"), legend: $("legend"), view40: $("view40"), view67: $("view67"),
+  label40: $("label40"), label67: $("label67"), info: $("info"), scale: $("scale"),
+  src: document.querySelectorAll('input[name="src"]'),
+  onPlan: async (id) => { (await trials).select(id); $("twists").scrollIntoView({ behavior: "smooth" }); } });
+</script>
 </body>
 </html>
