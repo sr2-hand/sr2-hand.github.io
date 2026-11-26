@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SR² Hand trials</title>
+<style>
+body { font-family: "Times New Roman", Times, serif; font-size: 17px; color: #000; background: #fff;
+    max-width: 760px; margin: 30px auto; padding: 0 16px; }
+h1 { font-size: 24px; margin-bottom: 4px; }
+h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 36px; }
+.caption { font-size: 14px; margin: 4px 0 16px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.panel { flex: 1 1 340px; min-width: 0; }
+.panel video, .panel canvas { width: 100%; aspect-ratio: 4 / 3; border: 1px solid #000; display: block; background: #fff; }
+.panel .label { font-size: 14px; margin-top: 3px; }
+#controls { margin: 12px 0 10px; font-size: 15px; line-height: 2; }
+#controls select { font-family: inherit; font-size: 15px; max-width: 100%; }
+#controls button { font-family: inherit; font-size: 15px; }
+#controls label { white-space: nowrap; }
+#time { width: 240px; vertical-align: middle; }
+svg text { font-family: "Times New Roman", Times, serif; }
+#chart, #scatter { border: 1px solid #000; display: block; width: 100%; height: auto; }
+#scatter { max-width: 400px; cursor: pointer; }
+#scores { font-size: 15px; margin: 8px 0 0; }
+dl { font-size: 15px; } dt { font-style: italic; margin-top: 6px; } dd { margin-left: 18px; }
+</style>
+<script type="importmap">{"imports": {"three": "./js/three.module.min.js"}}</script>
+</head>
+<body>
+
+<h1>Simulated and measured sphere twists on the SR² Hand</h1>
+<p>[<a href="index.html">home</a>] [<a href="landscape.html">layout landscapes</a>]</p>
+
+<p id="intro">
+Pick a plan to see one of its trials on the hand beside a simulated run of the same plan.
+</p>
+
+<div id="controls">
+Plan: <select id="pick"></select><br>
+<button id="play">Pause</button>
+<select id="speed"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select>
+<input id="time" type="range" min="0" max="1000" value="0">
+<span id="tlabel">t = 0.00 s</span>
+<button id="camview" title="Return the simulation's view to the bench camera's calibrated pose">Camera view</button>
+<label><input id="ghost" type="checkbox" checked> hand's measured pose</label>
+</div>
+
+<div class="row">
+  <div class="panel"><video id="video" muted playsinline loop preload="auto"></video>
+    <div class="label">Hand, bench camera (real time)</div></div>
+  <div class="panel"><canvas id="sim"></canvas>
+    <div class="label">Simulation of the same plan (grey) and the hand's measured pose (amber); drag to turn</div></div>
+</div>
+<svg id="chart" viewBox="0 0 760 230"></svg>
+<p id="scores"></p>
+<p class="caption"><em>In the chart, the sphere's turn about the palm normal is counted from 2&nbsp;s, where the
+score's window (grey) opens. Simulation: MuJoCo 3.6 with the hand's servos identified at 7.5&nbsp;V, gears that the load cannot
+backdrive and friction 0.4. It runs closed loop: the simulated controller reads the simulated sphere, as the hand's
+controller reads the tracked one. A plan's simulated score is the mean of six runs, point contact and 1&nbsp;mm sphere
+pads at three seeds each; the run drawn is the one nearest that mean. Amber: the hand's joints as its servos read them
+and the sphere as its tags were tracked. The amber sphere's axes are turned about its stem onto the simulated sphere's
+at 2&nbsp;s; the red and blue segments mark each sphere's x and y axes.</em></p>
+
+<h2>Simulated and measured tracking of every plan group</h2>
+<svg id="scatter" viewBox="0 0 400 400"></svg>
+<p class="caption"><em>Each mark is one plan group: the mean of its trials on the hand against the mean of its six
+simulated runs at friction 0.4. Circles: 40&nbsp;mm sphere; squares: 67&nbsp;mm sphere. Hollow marks: the hand lost the
+sphere in at least one trial. The line is equality. Click a mark to show that group above.</em></p>
+
+<h2>Terms</h2>
+<dl>
+<dt>Layout (x, y)</dt><dd>The finger mounts: x is the distance from the thumb to the index-middle pair, y the distance
+between index and middle, in mm. The gantries set them before a trial.</dd>
+<dt>Plan and plan group</dt><dd>A plan is a sphere size, a layout and a grasp of the sphere, with the controller's
+settings. These are HOM and its commanded force, or a force schedule refined by CEM in simulation. A plan group is a plan run
+with plain or with smoothed joint commands; a plan run both ways counts twice.</dd>
+<dt>Twist and tracking score</dt><dd>The controller closes the fingers by 0.8&nbsp;s and lifts the sphere from 1.6 to
+2.0&nbsp;s. It turns the sphere 20° about the palm normal and back between 2.0 and 3.0&nbsp;s, then 90° from 3.3 to
+6.3&nbsp;s. The score is 1 &minus; e/r. Here e is the RMS angle between the sphere's rotation and the commanded one from
+2&nbsp;s to the end, and r = 59.4° is the command's own RMS. A sphere held still scores 0, and so does a dropped one.</dd>
+<dt>Simulated score</dt><dd>The mean score of six closed-loop simulations of the plan (point contact and sphere pads,
+three seeds each), with 0 for a simulated drop. A prediction is a simulated score written before the plan's first
+trial.</dd>
+<dt>Measured pose</dt><dd>The hand's nine joint angles, from its servos' position readings, and the sphere's pose,
+from the AprilTags on its block. Both were recorded at the controller's 50&nbsp;Hz and are drawn at 25 frames per
+second.</dd>
+</dl>
+
+<hr>
+<p><small id="footer">Data: every twist of the pooled set, 19&ndash;23 November 2026. Last updated November 2026.</small></p>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "./js/OrbitControls.js";
+
+const $ = (id) => document.getElementById(id);
+const video = $("video"), canvas = $("sim"), chart = $("chart"), scatter = $("scatter");
+const NS = "http://www.w3.org/2000/svg";
+const PURPLE = "#6d28d9", AMBER = 0xd97706;
+let model = null, meshes = {}, index = null, trial = null, frames = null, playing = true, camMode = true, camZ0 = 0, tgtZ0 = 0;
+const hands = {};                                    // "sim" and "hand": {root, pivots, objects, axes}
+let table = null;
+
+// ------------------------------------------------------------------ the scene
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setClearColor(0xffffff, 1);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x999999, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(-0.4, 0.3, 0.6); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(40, 4 / 3, 0.005, 5);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = false;
+controls.addEventListener("start", () => { camMode = false; });
+controls.addEventListener("change", () => draw());
+
+function solid(rgba) {
+  const m = new THREE.MeshLambertMaterial({ color: new THREE.Color(rgba[0], rgba[1], rgba[2]) });
+  if (rgba[3] < 0.99) { m.transparent = true; m.opacity = rgba[3] < 0.3 ? rgba[3] : Math.max(rgba[3], 0.75); m.depthWrite = false; }
+  return m;
+}
+const ghost = (opacity) => new THREE.MeshLambertMaterial({ color: AMBER, transparent: true, opacity, depthWrite: false });
+const ghostLinks = ghost(0.28), ghostObject = ghost(0.45);
+function geomOf(g) {
+  const s = g.size;
+  if (g.type === "mesh") return meshes[g.mesh];
+  if (g.type === "sphere") return new THREE.SphereGeometry(s[0], 32, 16);
+  if (g.type === "box") return new THREE.BoxGeometry(2 * s[0], 2 * s[1], 2 * s[2]);
+  if (g.type === "cylinder") { const c = new THREE.CylinderGeometry(s[0], s[0], 2 * s[1], 32); c.rotateX(Math.PI / 2); return c; }
+  return null;
+}
+const quat = (q) => new THREE.Quaternion(q[1], q[2], q[3], q[0]);       // MuJoCo wxyz to three.js xyzw
+function addGeoms(parent, geoms, material) {
+  for (const g of geoms) {
+    const geo = geomOf(g);
+    if (!geo) continue;
+    let rgba = g.rgba;
+    if (g.name === "palm_plate") rgba = [0.7, 0.7, 0.72, 0.25];         // the model's palm plate; the real palm is open
+    const L = 0.3 * rgba[0] + 0.59 * rgba[1] + 0.11 * rgba[2], v = 0.35 + 0.6 * L;   // the simulation in greys
+    const mesh = new THREE.Mesh(geo, material || solid([v, v, v * 1.03, rgba[3]]));
+    mesh.position.set(...g.pos); mesh.quaternion.copy(quat(g.quat));
+    parent.add(mesh);
+  }
+}
+function axes(colors) {                              // the object's x and y axes, 35 mm from its centre
+  const a = new THREE.Group();
+  for (const [dir, col] of [[[0.035, 0, 0], colors[0]], [[0, 0.035, 0], colors[1]]]) {
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(...dir)]);
+    a.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, depthTest: false })));
+  }
+  return a;
+}
+
+// One hand and sphere: the palm frame P at the origin, the bodies' tree with a pivot per hinge in qpos order.
+function buildHand(kind) {
+  const ghosted = kind === "hand";
+  const root = new THREE.Group(), groups = {}, pivots = [], mounts = {};
+  scene.add(root);
+  model.bodies.forEach((b, i) => {
+    if (b.name === "world" || b.name === "screwdriver_medium" || b.name === "post") return;
+    const grp = new THREE.Group();
+    let inner = grp;
+    if (b.name !== "palm_pose") { grp.position.set(...b.pos); grp.quaternion.copy(quat(b.quat)); }
+    if (b.joint) {
+      const pv = new THREE.Group(); pv.position.set(...b.joint.pos);
+      inner = new THREE.Group(); inner.position.set(-b.joint.pos[0], -b.joint.pos[1], -b.joint.pos[2]);
+      grp.add(pv); pv.add(inner);
+      pivots.push({ pv, axis: new THREE.Vector3(...b.joint.axis) });
+    }
+    const fixed = b.name === "palm_pose" || b.name.endsWith("_mount");    // the same for both: drawn once
+    if (!(ghosted && fixed)) addGeoms(inner, b.geoms, ghosted ? ghostLinks : null);
+    groups[i] = inner;
+    if (b.name.endsWith("_mount")) mounts[b.name] = grp;
+    (b.name === "palm_pose" ? root : groups[b.parent]).add(grp);
+  });
+  const object = new THREE.Group(), sizes = {};
+  for (const [d, o] of Object.entries(model.objects)) {
+    const g = new THREE.Group();
+    addGeoms(g, o.geoms, ghosted ? ghostObject : solid([0.82, 0.82, 0.8, 1]));
+    sizes[d] = g; object.add(g);
+  }
+  const ax = axes(ghosted ? [0x8a2a00, 0x16337a] : [0xdd2222, 0x2255ee]);
+  object.add(ax);
+  root.add(object);
+  return { root, pivots, mounts, object, sizes };
+}
+
+async function loadModel() {
+  const [m, bin] = await Promise.all([fetch("data/model.json").then(r => r.json()),
+                                      fetch("data/meshes.bin").then(r => r.arrayBuffer())]);
+  model = m;
+  for (const [name, e] of Object.entries(model.meshes)) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(bin, e.v[0], 3 * e.v[1]), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin, e.f[0], 3 * e.f[1]), 1));
+    g.computeVertexNormals();
+    meshes[name] = g;
+  }
+  hands.sim = buildHand("sim");
+  hands.hand = buildHand("hand");
+  table = new THREE.Group();
+  addGeoms(table, model.bodies.find(b => b.name === "post").geoms, solid([0.86, 0.86, 0.84, 1]));
+  scene.add(table);
+}
+
+function cameraView() {
+  const c = trial.camera, R = c.R_PC;              // columns: the camera's x (right), y (down), z (ahead) in P
+  const x = new THREE.Vector3(R[0], R[3], R[6]), y = new THREE.Vector3(R[1], R[4], R[7]), z = new THREE.Vector3(R[2], R[5], R[8]);
+  const p = new THREE.Vector3(...c.t_PC_mm).multiplyScalar(1e-3);
+  camera.position.copy(p);
+  camera.up.copy(y.clone().negate());
+  camera.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y.clone().negate(), z.clone().negate()));
+  camera.fov = 2 * Math.atan(c.h / 2 / c.fy) * 180 / Math.PI;
+  camera.aspect = c.w / c.h;
+  const [x0, y0, x1, y1] = c.crop;
+  camera.setViewOffset(c.w, c.h, x0 - (c.cx - (c.w - 1) / 2), y0 - (c.cy - (c.h - 1) / 2), x1 - x0, y1 - y0);
+  camera.updateProjectionMatrix();
+  const o = hands.sim.object.position;
+  controls.target.copy(p.clone().add(z.clone().multiplyScalar(z.dot(o.clone().sub(p)))));
+  controls.update();
+  camZ0 = camera.position.z; tgtZ0 = controls.target.z; camMode = true;
+}
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.round(w * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+}
+
+// ------------------------------------------------------------------ the states at a time
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qOff = new THREE.Quaternion();
+function pose(h, off, n, t, extra) {
+  const f = trial.frames, F = f.hz * Math.max(0, t), i0 = Math.min(n - 1, Math.floor(F)), i1 = Math.min(n - 1, i0 + 1);
+  const w = i1 > i0 ? F - i0 : 0, a = (off + i0) * 16, b = (off + i1) * 16, v = (k) => frames[a + k] * (1 - w) + frames[b + k] * w;
+  h.object.position.set(v(0) * f.scale_pos, v(1) * f.scale_pos, v(2) * f.scale_pos);
+  qa.set(frames[a + 4], frames[a + 5], frames[a + 6], frames[a + 3]).normalize();
+  qb.set(frames[b + 4], frames[b + 5], frames[b + 6], frames[b + 3]).normalize();
+  h.object.quaternion.slerpQuaternions(qa, qb, w);
+  if (extra) h.object.quaternion.multiply(extra);
+  h.pivots.forEach((p, j) => p.pv.quaternion.setFromAxisAngle(p.axis, v(7 + j) * f.scale_q));
+}
+function poseAt(t) {
+  if (!frames) return;
+  const f = trial.frames, k = Math.max(0, Math.min(trial.drop_mm.length - 1, Math.round(t * f.hz)));
+  pose(hands.sim, 0, f.n_sim, t, null);
+  pose(hands.hand, f.n_sim, f.n_hand, t, qOff);
+  const drop = 1e-3 * trial.drop_mm[k];                 // the arm's rise since t = 0 moves the table and camera in P
+  table.position.set(trial.post[0], trial.post[1], trial.post[2] + drop);
+  if (camMode) { camera.position.z = camZ0 + drop; controls.target.z = tgtZ0 + drop; }
+}
+
+function draw() { resize(); renderer.render(scene, camera); }
+
+// ------------------------------------------------------------------ the chart
+const CH = { w: 760, h: 230, l: 54, r: 12, t: 26, b: 40, ymin: -10, ymax: 100 };
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function text(s, x, y, attrs, parent) { const e = el("text", { x, y, "font-size": 14, ...attrs }, parent); e.textContent = s; return e; }
+let playhead = null;
+function drawChart() {
+  chart.innerHTML = "";
+  CH.w = Math.round(Math.max(400, Math.min(760, chart.clientWidth || 760)));   // text stays legible on a phone
+  CH.t = CH.w < 600 ? 44 : 26; CH.h = CH.w < 600 ? 248 : 230;
+  chart.setAttribute("viewBox", `0 0 ${CH.w} ${CH.h}`);
+  const tr = trial.trace, T = trial.t_end;
+  const X = (t) => CH.l + (t / T) * (CH.w - CH.l - CH.r);
+  const Y = (v) => CH.t + (1 - (v - CH.ymin) / (CH.ymax - CH.ymin)) * (CH.h - CH.t - CH.b);
+  el("rect", { x: X(2), y: CH.t, width: X(T) - X(2), height: CH.h - CH.t - CH.b, fill: "#f2f2f2" }, chart);
+  for (let v = 0; v <= 90; v += 30) {
+    el("line", { x1: CH.l, x2: CH.w - CH.r, y1: Y(v), y2: Y(v), stroke: "#ddd" }, chart);
+    text(v, CH.l - 6, Y(v) + 5, { "text-anchor": "end" }, chart);
+  }
+  for (let t = 0; t <= T + 1e-9; t += 1) text(t, X(t), CH.h - CH.b + 17, { "text-anchor": "middle" }, chart);
+  el("line", { x1: CH.l, x2: CH.w - CH.r, y1: CH.h - CH.b, y2: CH.h - CH.b, stroke: "#000" }, chart);
+  el("line", { x1: CH.l, x2: CH.l, y1: CH.t, y2: CH.h - CH.b, stroke: "#000" }, chart);
+  text("Time (s)", (CH.l + CH.w) / 2, CH.h - 5, { "text-anchor": "middle" }, chart);
+  text("Turn (deg)", 14, CH.t + (CH.h - CH.t - CH.b) / 2, { "text-anchor": "middle",
+       transform: `rotate(-90 14 ${CH.t + (CH.h - CH.t - CH.b) / 2})` }, chart);
+  const path = (ys, attrs) => {
+    let d = "", pen = false;
+    tr.t.forEach((t, k) => { const v = ys[k]; if (v === null) { pen = false; return; }
+      d += (pen ? "L" : "M") + X(t).toFixed(1) + " " + Y(Math.max(CH.ymin, Math.min(CH.ymax, v))).toFixed(1); pen = true; });
+    el("path", { d, fill: "none", ...attrs }, chart);
+  };
+  tr.hands.forEach((h, k) => { if (k !== tr.shown) path(h.turn, { stroke: "#bbb", "stroke-width": 1.2 }); });
+  path(tr.cmd, { stroke: "#777", "stroke-width": 1.5, "stroke-dasharray": "6 4" });
+  path(tr.sim, { stroke: PURPLE, "stroke-width": 2.2 });
+  path(tr.hands[tr.shown].turn, { stroke: "#000", "stroke-width": 2.2 });
+  const lg = [["Commanded", "#777", "6 4"], ["This trial", "#000", ""], ["Other trials", "#bbb", ""], ["Simulated run", PURPLE, ""]];
+  const x0 = CH.w < 700 ? 8 : CH.l + 12;
+  let lx = x0, ly = 16;
+  for (const [s, c, dash] of lg) {
+    if (s === "Other trials" && tr.hands.length < 2) continue;
+    const label = text(s, lx + 30, ly + 5, {}, chart), w = 30 + label.getComputedTextLength() + 20;
+    if (lx > x0 && lx + w - 20 > CH.w - CH.r) { lx = x0; ly += 18; label.setAttribute("x", lx + 30); label.setAttribute("y", ly + 5); }
+    el("line", { x1: lx, x2: lx + 24, y1: ly, y2: ly, stroke: c, "stroke-width": 2.2, "stroke-dasharray": dash }, chart);
+    lx += w;
+  }
+  playhead = el("line", { x1: X(0), x2: X(0), y1: CH.t, y2: CH.h - CH.b, stroke: "#c00", "stroke-width": 1.2 }, chart);
+  playhead.userData = { X };
+}
+
+// ------------------------------------------------------------------ the scatter of all plan groups
+function drawScatter() {
+  scatter.innerHTML = "";
+  const S = { n: 400, l: 50, r: 12, t: 12, b: 44, max: 0.85 };
+  const X = (v) => S.l + (v / S.max) * (S.n - S.l - S.r), Y = (v) => S.t + (1 - v / S.max) * (S.n - S.t - S.b);
+  for (let v = 0; v <= 0.8 + 1e-9; v += 0.2) {
+    text(v.toFixed(1), X(v), S.n - S.b + 17, { "text-anchor": "middle" }, scatter);
+    text(v.toFixed(1), S.l - 6, Y(v) + 5, { "text-anchor": "end" }, scatter);
+  }
+  el("rect", { x: S.l, y: S.t, width: S.n - S.l - S.r, height: S.n - S.t - S.b, fill: "none", stroke: "#000" }, scatter);
+  el("line", { x1: X(0), y1: Y(0), x2: X(S.max), y2: Y(S.max), stroke: "#999", "stroke-dasharray": "4 4" }, scatter);
+  text("Simulated, friction 0.4", (S.l + S.n) / 2, S.n - 8, { "text-anchor": "middle" }, scatter);
+  text("Measured on the hand", 14, (S.t + S.n - S.b) / 2, { "text-anchor": "middle",
+       transform: `rotate(-90 14 ${(S.t + S.n - S.b) / 2})` }, scatter);
+  const order = [...index.plans].sort((a, b) => (trial && a.id === trial.id) - (trial && b.id === trial.id));
+  for (const p of order) {
+    const sel = trial && p.id === trial.id, r = sel ? 7 : 4.5, x = X(p.sim), y = Y(p.hand_mean);
+    const attrs = { fill: sel ? PURPLE : (p.lost ? "#fff" : "#000"), stroke: sel ? PURPLE : "#000", "stroke-width": 1.3 };
+    const c = p.d_mm > 50 ? el("rect", { x: x - r * 0.9, y: y - r * 0.9, width: 1.8 * r, height: 1.8 * r, ...attrs }, scatter)
+                          : el("circle", { cx: x, cy: y, r, ...attrs }, scatter);
+    const tt = el("title", {}, c);
+    tt.textContent = `${p.d_mm} mm sphere, (${p.xy[0]}, ${p.xy[1]}) mm, ${p.control}: hand ${p.hand_mean.toFixed(2)}, simulated ${p.sim.toFixed(2)}`;
+    c.addEventListener("click", () => { $("pick").value = p.id; history.replaceState(null, "", "#" + p.id); select(p.id); });
+  }
+}
+
+// ------------------------------------------------------------------ selection and the clock
+const fmt = (x) => x.toFixed(2);
+async function select(id) {
+  const [rec, bin] = await Promise.all([fetch(`data/trials/${id}.json`).then(r => r.json()),
+                                        fetch(`data/trials/${id}.bin`).then(r => r.arrayBuffer())]);
+  trial = rec; frames = new Int16Array(bin);
+  for (const h of Object.values(hands)) {
+    for (const [name, p] of Object.entries(trial.mounts)) h.mounts[name].position.set(...p);
+    for (const [d, g] of Object.entries(h.sizes)) g.visible = Math.abs(Number(d) - trial.d_mm) < 1;
+  }
+  qOff.setFromAxisAngle(new THREE.Vector3(0, 1, 0), trial.hand_twist_offset_rad);
+  poseAt(0);
+  cameraView();
+  drawChart(); drawScatter();
+  const s = trial, run = s.sim_run, name = { pads: "sphere pads", point: "point contact" };
+  const runs = (m) => s.sim_runs.filter(r => r.model === m).map(r => r.held ? fmt(r.score) : "0 (drop)").join(", ");
+  const ended = s.trial.ended !== "end of schedule" ? ` It ended on the ${s.trial.ended}.` : "";
+  $("scores").innerHTML = `${s.d_mm} mm sphere, layout (${s.xy[0]}, ${s.xy[1]}) mm, ${s.control}. This trial scored
+    <b>${fmt(s.trial.score)}</b>; the plan's ${s.n} trial${s.n > 1 ? "s" : ""} averaged ${fmt(s.hand_mean)}.${ended}
+    The simulated score is ${fmt(s.sim)}, the mean of point contact (${runs("point")}) and sphere pads (${runs("pads")}).
+    The run drawn is ${name[run.model]} at seed ${run.seed}, ${run.held ? fmt(run.score) : "a drop"}.`;
+  video.src = s.video;
+  video.playbackRate = parseFloat($("speed").value);
+  if (playing) video.play().catch(() => {});
+}
+
+function tick() {
+  if (trial) {
+    const t = trial.video_t0 + video.currentTime;
+    poseAt(t);
+    if (playhead) { const x = playhead.userData.X(Math.max(0, Math.min(trial.t_end, t))); playhead.setAttribute("x1", x); playhead.setAttribute("x2", x); }
+    $("tlabel").textContent = `t = ${t.toFixed(2)} s`;
+    if (video.duration) $("time").value = Math.round(1000 * video.currentTime / video.duration);
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+
+$("play").addEventListener("click", () => {
+  playing = !playing; $("play").textContent = playing ? "Pause" : "Play";
+  if (playing) video.play().catch(() => {}); else video.pause();
+});
+$("speed").addEventListener("change", () => { video.playbackRate = parseFloat($("speed").value); });
+$("time").addEventListener("input", () => { if (video.duration) video.currentTime = video.duration * $("time").value / 1000; });
+$("camview").addEventListener("click", () => { if (trial) cameraView(); });
+$("ghost").addEventListener("change", () => { hands.hand.root.visible = $("ghost").checked; draw(); });
+$("pick").addEventListener("change", () => { history.replaceState(null, "", "#" + $("pick").value); select($("pick").value); });
+let lastW = 0;
+window.addEventListener("resize", () => { draw(); const w = chart.clientWidth; if (trial && Math.abs(w - lastW) > 20) { lastW = w; drawChart(); } });
+
+(async () => {
+  await loadModel();
+  index = await fetch("data/trials.json").then(r => r.json());
+  for (const d of [40, 67]) {
+    const og = document.createElement("optgroup"); og.label = `${d} mm sphere`;
+    const ps = index.plans.filter(p => Math.abs(p.d_mm - d) < 1)
+      .sort((a, b) => a.xy[0] - b.xy[0] || a.xy[1] - b.xy[1] || a.control.localeCompare(b.control));
+    for (const p of ps) {
+      const o = document.createElement("option"); o.value = p.id;
+      o.textContent = `(${p.xy[0]}, ${p.xy[1]}) mm, ${p.control}: hand ${fmt(p.hand_mean)}, simulated ${fmt(p.sim)}`;
+      og.appendChild(o);
+    }
+    if (ps.length) $("pick").appendChild(og);
+  }
+  const B = index.by_size, day = (s) => Number(s.slice(8, 10)), r2 = (x) => x.toFixed(2);
+  $("intro").innerHTML = `From ${day(index.from)} to ${day(index.through)} November 2026 the hand ran ${index.n_trials}
+    twists. Of these, ${B["40"].trials} turned a 40&nbsp;mm sphere at ${B["40"].layouts} finger layouts and ${B["67"].trials}
+    a 67&nbsp;mm sphere at ${B["67"].layouts} layouts. Every plan was simulated at friction 0.4, the value fitted to the
+    first 48 plans. At 40&nbsp;mm the simulated scores agreed with the hand's at Spearman's
+    &rho;&nbsp;=&nbsp;${r2(B["40"]["mu0.4"].rho)}, with a mean absolute error of ${B["40"]["mu0.4"].mae.toFixed(3)} over
+    ${B["40"].groups} plan groups. At 67&nbsp;mm the agreement was weaker: &rho;&nbsp;=&nbsp;${r2(B["67"]["mu0.4"].rho)}
+    and an error of ${B["67"]["mu0.4"].mae.toFixed(3)} over ${B["67"].groups} plan groups. Pick a plan to see one of its
+    trials beside a simulated run of the same plan.`;
+  $("footer").textContent = `Data: every twist of the pooled set, trials through ${index.through}. Last updated November 2026.`;
+  const want = location.hash.slice(1);
+  const first = index.plans.some(p => p.id === want) ? want : index.default;
+  $("pick").value = first;
+  await select(first);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

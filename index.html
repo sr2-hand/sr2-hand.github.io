@@ -2,21 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SR² Hand</title>
 <style>
 body { font-family: "Times New Roman", Times, serif; font-size: 17px; color: #000; background: #fff;
-    max-width: 700px; margin: 30px auto; }
+    max-width: 700px; margin: 30px auto; padding: 0 16px; }
 
   h1 { font-size: 24px; margin-bottom: 4px; }
   h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 40px; }
   img, video { max-width: 100%; border: 1px solid #000; }
   .caption { font-size: 14px; margin: 4px 0 20px; }
-  pre { background: #f2f2f2; padding: 10px; overflow-x: auto; font-size: 14px; }
 </style>
 </head>
 <body>
 
-<h1>A Self-Reconfigurable Hand for Sim-to-Real Verification of Optimized Morphologies</h1>
+<h1>SR² Hand</h1>
+
+<p>
+A robot hand with three fingers that moves its own finger bases. It was built to test on hardware how a hand's layout
+should change with the size of the object it manipulates.
+</p>
 
 <p>
 William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, Nikolaus Correll<sup>1,2</sup><br>
@@ -25,106 +30,69 @@ William Xie<sup>1,*</sup>, Lyle Antieau<sup>1,*</sup>, Jason Chen<sup>1</sup>, N
 </p>
 
 <p>
-[<a href="paper_iros26_rmr.pdf">pdf</a>]
-[<a href="https://github.com/badinkajink/hand/tree/main">code</a>]
+[<a href="trials.html">trial viewer</a>]
+[<a href="landscape.html">layout landscapes</a>]
 [<a href="https://cad.onshape.com/documents/899e2a54786fd52b7a89b73f/w/b2562eff0a078bcec691453e/e/b32251ce07dd5404c81809c0?renderMode=0&uiState=6a9874beee29b1a944ad9fd6">CAD</a>]
-[<a href="#bibtex">bibtex</a>]
 </p>
 
 <hr>
 
-<video src="videos/hero.mp4" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>D1 reorienting a cylinder in-hand, real time.</em></span>
+<video src="videos/twist_reconfigure.mp4" poster="images/twist_reconfigure_poster.jpg" autoplay muted loop playsinline></video><br>
+<span class="caption"><em>The hand twists a 40&nbsp;mm sphere at layout (105, 70)&nbsp;mm, moves its finger bases to
+(70, 110)&nbsp;mm at 8× speed, and twists the sphere again in real time.</em></span>
 
-<h2>Abstract</h2>
+<h2>Hand-object scale under executed manipulation</h2>
 <p>
-The optimal form of a hand depends on the task at hand. Design of an "optimal" robotic hand is made further
-challenging by simulation-to-reality mismatch and manufacturing &amp; assembly constraints, which prevent
-high-throughput iteration and evaluation. To explore these challenges, we propose SR&sup2; Hand, a
-self-reconfigurable three-finger hand spanning a 170&nbsp;mm &times; 160&nbsp;mm XY finger mounting space,
-configured by three XY gantries. Each finger is comprised of three independently actuated joints: one
-abduction &amp; adduction joint and two flexion &amp; extension joints. We describe design and control of
-this 15-DoF platform in simulation and on hardware, presenting hardware results on an in-hand reorientation
-task across eight hands selected from 8000 sampled morphologies. We then propose sim-to-real bi-level
-optimization of morphology and control for an arbitrary task and object set. We open-source the hand design
-and software (see below).
+Borràs and Dollar found in 2015 that a three-fingered hand reaches the most object poses when its palm is wider than
+the object by about one finger length. The finger bases should then move outward one for one with the
+object's radius. That analysis is kinematic, with rigid point contacts and no controller. We test the rule with executed
+manipulation on a hand that moves its own finger bases. Each of its three fingers has three servo joints and rides on an
+XY gantry: 15 actuated joints, six of which place the finger bases. In the layouts tested so far, the three bases form a symmetric tripod described by two numbers. They are x, the
+distance from the thumb to the index-middle pair, and y, the distance between index and middle, in mm.
 </p>
 
-<h2>Platform</h2>
+<h2>Calibrated simulation of every layout</h2>
 <p>
-Each of the three fingers is mounted on an independently actuated XY gantry &mdash; six motorized "morphology"
-DoF, so the finger base positions can be reprogrammed rather than rebuilt. Each finger then contributes three
-"manipulation" DoF (MCP yaw, MCP pitch, PIP pitch) actuated by serial-bus servos, for 15 DoF total. The same
-design is evaluated fixed to a bench mount and mounted on a UR5 arm (below, A), matching a MuJoCo simulation
-model (below, C) used for morphology search.
-<hr>
-CAD link: <a href="https://cad.onshape.com/documents/899e2a54786fd52b7a89b73f/w/b2562eff0a078bcec691453e/e/b32251ce07dd5404c81809c0?renderMode=0&uiState=6a9874beee29b1a944ad9fd6" >Onshape</a>
+Each layout is simulated before it runs on the hand. The simulation was calibrated on the hand: its servos and gears were
+identified on the bench, its tangential contact is soft, and its friction was fitted to the trials. Each fingertip can
+be simulated as point contacts or as 1,018 small spheres, so that a pressed fingertip resists twisting like a soft pad.
+The predictions average the two. Against the trials at friction 0.4, the spheres erred less on the 67&nbsp;mm sphere:
+0.156 against 0.208 in mean absolute error per layout. On the 40&nbsp;mm sphere point contacts erred less, 0.122 against
+0.149. One controller drives every layout because it takes the hand's geometry as input.
+With point contacts, a GPU simulates 2,016 hands at once, about 120,000 twists per GPU-hour.
 </p>
 
-<img src="images/tripanel.jpg" alt="UR5 mount, CAD assembly, and simulated hand"><br>
-<span class="caption"><em>(A) Hand mounted on a UR5 arm. (B) CAD assembly of the gantry and finger mechanism.
-(C) Simulated model at a near-grasp keyframe, with per-finger workspaces overlaid.</em></span>
-
-<video src="videos/reconfig_5x.mp4" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>The three finger bases reconfiguring along their XY gantries, sped up 5x.</em></span>
-
-<h2>Hardware Results</h2>
+<h2>Simulated and measured twists</h2>
 <p>
-We sampled 8,198 morphologies with a scrambled Sobol sequence over the six gantry coordinates, filtered in
-simulation to 227 candidates, and evaluated eight on hardware (D1&ndash;D6, D8 top-ranked, plus a manually
-tuned D7) on an in-hand cylinder reorientation task, 10 trials each. Reorientation succeeded in 51/80 (64%)
-trials, with four designs (D1, D2, D4, D7) holding the cylinder in 9 or 10 of 10 trials. Simulated and
-measured alignment correlated only moderately (Spearman &rho; = 0.50, p = 0.21),
-suggesting, for the evaluated open-loop control method, simulation captures coarse morphology structure but not fine-grained contact stability.
+From 20 to 23 November the hand ran 426 twists. Of these, 209 turned a 40&nbsp;mm sphere at 52 layouts and 217 a
+67&nbsp;mm sphere at 41 layouts. The tracking score is 1 when the sphere follows the commanded 90° turn and 0 when it stays still or
+drops. At 40&nbsp;mm, predictions written before the trials reached a rank correlation of 0.58 on the first 56 plans. In
+a blind test of 13 plans on new layouts, they reached 0.90, with a mean absolute error of 0.157. Every plan was also
+simulated at the friction fitted to the first 48 plans. At 40&nbsp;mm the rank correlation between these scores and
+the hand's was 0.64, with a mean absolute error of 0.137. At 67&nbsp;mm, where 38 of the 41 layouts were simulated before
+their trials, the correlation was 0.22 and the error 0.178. The palm radius is the mean distance of the finger bases
+from the sphere's axis. With the 40&nbsp;mm sphere the hand's score fell from 0.62 at palm radii under 50&nbsp;mm to
+0.30&ndash;0.41 beyond 70&nbsp;mm. With the 67&nbsp;mm sphere it stayed at 0.55&ndash;0.62 from 50 to 90&nbsp;mm.
 </p>
+<a href="trials.html"><img src="images/trial_viewer.jpg" alt="Bench film, simulation replay and the sphere's turn for one trial"></a><br>
+<span class="caption"><em>A trial at layout (105, 100) mm with the 67&nbsp;mm sphere, a simulated run of its plan
+(grey) with the hand's measured pose (amber), and the sphere's turn.</em>
+[<a href="trials.html">trial viewer</a>]</span>
 
-<img src="images/results.png" alt="Simulated vs. measured shaft alignment across eight morphologies">
-<br>
-<span class="caption"><em>Simulated alignment prediction (orange) vs. bench-measured alignment (blue) for
-each of the eight evaluated morphologies, ordered by simulated rank.</em></span>
-
-<video src="videos/6689_pair.mp4" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>Two D1 trials, side by side, real time.</em></span>
-
-<video src="videos/1364_pair.mp4" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>D3: a near slip that's still held (left) versus a drop (right), real time.</em></span>
-
+<h2>Layout and sphere size in simulation and on the hand</h2>
 <p>
-All eight deployed hands are relatively compact; falling in the 30th percentile
-of the sampled population in thumb-to-pair (index & middle) span, and seven below the 31st percentile of inter-pair span.
-<img src="images/fig_population_plane.png" alt="Thumb-pair span vs. inter-pair span across 6600 hardware-feasible samples.">
-
-
+In simulation, the band of good layouts moved outward with the sphere. These are the layouts within 80&nbsp;% of each
+size's best score. From the 40&nbsp;mm to the 67&nbsp;mm sphere, their mean palm radius grew 0.93&nbsp;mm per mm of
+sphere radius, close to the rule's one for one. The 95&nbsp;% interval is 0.74&ndash;1.12. With cutoffs at 75 and
+85&nbsp;% of the best, the slope is 0.92 and 0.72. The few best layouts did not move. On the hand, over the 61 layouts
+run at 1.0&nbsp;N with trials through 23 November, the band's mean palm radius grew from 63.0 to 77.8&nbsp;mm. That is
+1.10&nbsp;mm per mm, with a 95&nbsp;% interval of 0.37&ndash;1.66, against 1.15 in the simulation of the same
+layouts.
 </p>
-
-<h2>What's next</h2>
-<p>
-Beyond the fixed reorientation task above, we are building SR² Hand toward hardware-in-the-loop co-design.
-Simulation can optimize control and rank large morphology sets; the hand can then programmatically instantiate
-selected designs, measure their real-world performance, and use those measurements to correct the simulated
-morphology landscape. We are also studying how quickly controllers can adapt as morphology changes, with the
-goal of making large-scale evaluation morphology-limited rather than policy-limited.
-There are some more ideas in the paper.
-<br><br>
-<video src="videos/ur5.mp4" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>We also hope to transfer longer-horizon dexterous tasks from simulation to hardware.</em></span>
-
-
-<h2 id="code">Hardware &amp; Code</h2>
-<p>
-The hand is built from off-the-shelf steppers, servos, laser-cut acrylic, and 3D-printed links &mdash; about
-$1,100 total build cost, control electronics and sensing included (full bill of materials in the paper).
-Firmware, control code, and CAD are open-sourced at
-<a href="https://github.com/badinkajink/hand/tree/main">github.com/badinkajink/hand</a>.
-</p>
-
-<h2>Citation</h2>
-<pre id="bibtex">@misc{xie2026sr2hand,
-  title  = {A Self-Reconfigurable Hand for Sim-to-Real Verification of Optimized Morphologies},
-  author = {Xie, William and Antieau, Lyle and Chen, Jason and Correll, Nikolaus},
-  year   = {2026},
-  note   = {under review}
-}</pre>
+<a href="landscape.html"><img src="images/landscapes.jpg" alt="Predicted tracking over the layout plane for the 40 and 67 mm spheres"></a><br>
+<span class="caption"><em>Predicted tracking over the layout (x, y) for the 40 and 67&nbsp;mm spheres, with the hand's
+mean scores at 1.0&nbsp;N in circles (dots: run at 2.5&nbsp;N only); grey: no grasp keeps the fingers 10&nbsp;mm
+apart.</em> [<a href="landscape.html">layout landscapes</a>]</span>
 
 <h2>Acknowledgements</h2>
 <p>
@@ -135,7 +103,7 @@ CIS251421 from the ACCESS program, supported by NSF grants #2138259, #2138286, #
 </p>
 
 <hr>
-<p><small>Last updated September 2026.</small></p>
+<p><small>Last updated November 2026.</small></p>
 
 </body>
 </html>
