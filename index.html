@@ -14,6 +14,9 @@ h1 { font-size: 26px; margin-bottom: 10px; }
 h2 { font-size: 19px; border-bottom: 1px solid #000; margin-top: 44px; }
 img, video { max-width: 100%; border: 1px solid #000; }
 .caption { font-size: 14px; margin-top: 4px; margin-bottom: 18px; }
+.hero { max-width: 960px; margin: 0 auto; }
+.hero video { width: 100%; display: block; }
+.hero .caption { max-width: 700px; margin: 6px auto 18px; }
 .row { display: flex; gap: 14px; flex-wrap: wrap; }
 .row > div { flex: 1 1 380px; min-width: 0; }
 svg:not(.tex) { display: block; width: 100%; height: auto; }
@@ -51,10 +54,14 @@ code { font-size: 15px; }
 
 <hr style="max-width: 700px">
 
-<div class="text">
-<video src="videos/twist_reconfigure.mp4" poster="images/twist_reconfigure_poster.jpg" autoplay muted loop playsinline></video><br>
-<span class="caption"><em>The hand twists a 40&nbsp;mm sphere at layout (105, 70)&nbsp;mm, moves its finger bases to
-(70, 110)&nbsp;mm at 8× speed, and twists the sphere again in real time.</em></span>
+<div class="hero">
+<video src="videos/twist_reconfigure_three_views.mp4" poster="images/twist_reconfigure_three_views_poster.jpg" autoplay muted loop playsinline></video>
+<div class="caption"><em>The hand twists the 67&nbsp;mm sphere at layout (155,&nbsp;100)&nbsp;mm, puts it down, moves
+its finger bases to (135,&nbsp;140)&nbsp;mm and twists it again. The two trials ran one after the other under the
+bench lamps on 23&nbsp;November. On the left, the same two plans run in the calibrated simulation, drawn as the
+abstract hand above and rendered by MuJoCo from the bench camera's pose below. The trials play in real time and the
+steps between them at 10–18×. The hand's tracking scores were 0.68 and 0.82, and the simulation's 0.65 and
+0.48.</em></div>
 </div>
 
 <h2>Abstract</h2>
