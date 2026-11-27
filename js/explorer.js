@@ -13,6 +13,19 @@ function el(tag, attrs, parent) {
   return e;
 }
 function text(s, x, y, attrs, parent) { const e = el("text", { x, y, "font-size": 14, ...attrs }, parent); e.textContent = s; return e; }
+// a label set in runs: [string, "i" for italic, "sub" for a subscript, which dy lowers and the next run raises again]
+function runs(parts, x, y, attrs, parent) {
+  const e = el("text", { x, y, "font-size": 14, ...attrs }, parent);
+  let down = 0;
+  for (const [s, kind] of parts) {
+    const t = el("tspan", {}, e);
+    if (kind === "i") t.setAttribute("font-style", "italic");
+    if (kind === "sub") { t.setAttribute("font-size", "10"); t.setAttribute("dy", 4); down = 4; }
+    else if (down) { t.setAttribute("dy", -down); down = 0; }
+    t.textContent = s;
+  }
+  return e;
+}
 
 // a sequential scale from pale yellow to dark blue (YlGnBu stops)
 const STOPS = [[255, 255, 217], [199, 233, 180], [65, 182, 196], [34, 94, 168], [8, 29, 88]];
@@ -118,9 +131,11 @@ export async function initExplorer(E) {
     el("rect", { x: M.l, y: M.t, width: M.n - M.l - M.r, height: M.n - M.t - M.b, fill: "none", stroke: "#000" }, svg);
     for (let v = 50; v <= 150; v += 50) text(v, MX(v), M.n - M.b + 17, { "text-anchor": "middle" }, svg);
     for (let v = 50; v <= 150; v += 50) text(v, M.l - 6, MY(v) + 5, { "text-anchor": "end" }, svg);
-    text("Thumb to index-middle pair, x (mm)", (M.l + M.n) / 2, M.n - 6, { "text-anchor": "middle" }, svg);
+    runs([["Thumb to index–middle line, "], ["s", "i"], ["1", "sub"], [" (mm)"]], (M.l + M.n) / 2, M.n - 6,
+      { "text-anchor": "middle" }, svg);
     const ym = (M.t + M.n - M.b) / 2;
-    text("Index to middle, y (mm)", 13, ym, { "text-anchor": "middle", transform: `rotate(-90 13 ${ym})` }, svg);
+    runs([["Index–middle spacing, "], ["s", "i"], ["2", "sub"], [" (mm)"]], 13, ym,
+      { "text-anchor": "middle", transform: `rotate(-90 13 ${ym})` }, svg);
     const hp = L.scale.hand.points[size] || [], at1 = new Set(hp.map(p => p[0] + "," + p[1]));
     for (const e of L.tested) {                       // layouts the hand ran at 2.5 N only
       if (Math.abs(e.d_mm - Number(size)) > 1 || at1.has(e.xy.join(","))) continue;
