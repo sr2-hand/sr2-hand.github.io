@@ -17,6 +17,8 @@ img, video { max-width: 100%; border: 1px solid #000; }
 .hero { max-width: 960px; margin: 0 auto; }
 .hero video { width: 100%; display: block; }
 .hero .caption { max-width: 700px; margin: 6px auto 18px; }
+details.film { margin: 0 auto 18px; }
+details.film > summary { max-width: 700px; margin: 0 auto 8px; cursor: pointer; font-size: 15px; }
 .row { display: flex; gap: 14px; flex-wrap: wrap; }
 .row > div { flex: 1 1 380px; min-width: 0; }
 svg:not(.tex) { display: block; width: 100%; height: auto; }
@@ -95,14 +97,16 @@ AprilTag blocks on the sphere's stem at 60&nbsp;Hz, and HOM runs at 50&nbsp;Hz. 
 twists, and puts down the sphere. In the event of drop, a pinch pick-up that gradually commands lower force pivots a
 dropped sphere back to upright, so that series of trials can run unattended.
 </p>
+<details class="film" id="pickups">
+<summary>Film: six pick-ups of the dropped sphere</summary>
 <div class="hero">
-<video src="videos/pickup_montage.mp4" poster="images/pickup_montage_poster.jpg" autoplay muted loop playsinline></video>
-<div class="caption"><em>Six pick-ups of the dropped sphere, run by the trial series under the bench lamps on 21–23
-November and filmed by the camera that faces the hand. In the top row a fingertip first pushes the lying 40&nbsp;mm
-sphere across the table; the bottom row picks up the 67&nbsp;mm sphere. Each pick-up is sped up by the factor in its
-label, so that the six spheres touch the table together. From 16 to 30 November, 99 of the 227 pick-up attempts stood
-the sphere upright.</em></div>
+<video src="videos/pickup_montage.mp4" poster="images/pickup_montage_poster.jpg" muted loop playsinline preload="none"></video>
+<div class="caption"><em>From 20 to 30 November the sphere fell 104 times in trials. The hand stood it upright again
+after 102 of these falls (98&nbsp;%). It stood after the first pick-up attempt in 66&nbsp;% of the falls, within two
+attempts in 85&nbsp;% and within five in 93&nbsp;%. A fingertip pushed the sphere before the pinch in 23 of the 102
+recoveries. A person stood it up after the other two falls.</em></div>
 </div>
+</details>
 
 <h2 id="layouts">Task and morphology landscape</h2>
 <p>
@@ -283,7 +287,7 @@ manipulation via a unified hand action space,&rdquo; <a href="https://arxiv.org/
 
 <hr style="max-width: 700px">
 <p><small>Data: the hand's trials through 23 November 2026 and the simulated landscapes of 20&ndash;21 November.
-Last updated 26 November 2026.</small></p>
+Last updated 1 December 2026.</small></p>
 
 <script type="module">
 import { initTrials } from "./js/trialview.js";
@@ -296,6 +300,11 @@ initExplorer({ map40: $("map40"), map67: $("map67"), legend: $("legend"), view40
   label40: $("label40"), label67: $("label67"), info: $("info"), scale: $("scale"),
   src: document.querySelectorAll('input[name="src"]'),
   onPlan: async (id) => { (await trials).select(id); $("twists").scrollIntoView({ behavior: "smooth" }); } });
+const pickups = $("pickups");
+pickups.addEventListener("toggle", () => {
+  const v = pickups.querySelector("video");
+  if (pickups.open) v.play().catch(() => {}); else v.pause();
+});
 </script>
 </body>
 </html>
