@@ -1,6 +1,6 @@
-// The layout landscapes of the home page: the predicted twist score of every layout at 40 and 67 mm, the hand's
-// measured scores, the MuJoCo model of the hand at the chosen layout in each sphere's best grasp, and the palm radius
-// against the sphere's size (data/landscape.json and data/trials.json).
+// The morphology landscapes of the home page: the predicted twist score of every morphology at 40 and 67 mm, the
+// hand's measured scores on one controller, the MuJoCo model of the hand at the chosen morphology in each
+// sphere's best grasp, and the palm radius against the sphere's size (data/landscape.json and data/trials.json).
 import { THREE, loadAssets, createViewer, buildHand, buildPost, setMounts, setJoints, showSize, gantryPlates, quat }
   from "./mjscene.js";
 
@@ -119,7 +119,7 @@ export async function initExplorer(E) {
   function drawMap(svg, size) {
     svg.innerHTML = "";
     const S = L.sizes[size], cw = MX(45) - MX(40);
-    text(`${size} mm sphere: ${S.feasible} of ${S.n} layouts with a grasp`, M.l, 17, { "font-size": 15 }, svg);
+    text(`${size} mm sphere: ${S.feasible} of ${S.n} morphologies with a grasp`, M.l, 17, { "font-size": 15 }, svg);
     let best = null;
     for (const e of S.layouts) {
       const r = el("rect", { x: MX(e.xy[0]) - cw / 2, y: MY(e.xy[1]) - cw / 2, width: cw + 0.3, height: cw + 0.3,
@@ -136,11 +136,7 @@ export async function initExplorer(E) {
     const ym = (M.t + M.n - M.b) / 2;
     runs([["Index–middle spacing, "], ["s", "i"], ["2", "sub"], [" (mm)"]], 13, ym,
       { "text-anchor": "middle", transform: `rotate(-90 13 ${ym})` }, svg);
-    const hp = L.scale.hand.points[size] || [], at1 = new Set(hp.map(p => p[0] + "," + p[1]));
-    for (const e of L.tested) {                       // layouts the hand ran at 2.5 N only
-      if (Math.abs(e.d_mm - Number(size)) > 1 || at1.has(e.xy.join(","))) continue;
-      el("circle", { cx: MX(e.xy[0]), cy: MY(e.xy[1]), r: cw * 0.16, fill: "#000", "pointer-events": "none" }, svg);
-    }
+    const hp = L.scale.hand.points[size] || [];
     for (const p of hp) el("circle", { cx: MX(p[0]), cy: MY(p[1]), r: cw * 0.36, fill: colour(p[3]), stroke: "#000",
       "stroke-width": 1.4, "pointer-events": "none" }, svg);
     if (best) text("★", MX(best.xy[0]), MY(best.xy[1]) + 6, { "text-anchor": "middle", "font-size": 19, fill: "#ffd400",
@@ -226,11 +222,11 @@ export async function initExplorer(E) {
     const parts = [];
     for (const d of [40, 67]) {
       const T = tested[[d, ...xy].join(",")];
-      if (T) parts.push(`With the ${d}&nbsp;mm sphere the hand ran ` + T.map(p => `<a href="#twists" data-plan="${p.id}">` +
-        `${p.control}</a> (${p.hand_mean.toFixed(2)} over ${p.n} trial${p.n === 1 ? "" : "s"})`).join("; ") + ".");
+      if (T) parts.push(`With the ${d}&nbsp;mm sphere the hand scored ` + T.map(p => `<a href="#twists" data-plan="${p.id}">` +
+        `${p.hand_mean.toFixed(2)} over ${p.n} trial${p.n === 1 ? "" : "s"}</a>`).join("; ") + ".");
     }
-    E.info.innerHTML = `Layout (${xy[0]}, ${xy[1]}) mm. ` + (parts.length ? parts.join(" ") + " A link shows that plan's trial below."
-                                                                       : "Not yet run on the hand.");
+    E.info.innerHTML = `Morphology (${xy[0]}, ${xy[1]}) mm. ` + (parts.length ? parts.join(" ") +
+      " A link shows a trial below." : "Not among the morphologies of the hand's trials.");
     for (const a of E.info.querySelectorAll("a[data-plan]")) a.addEventListener("click", (ev) => {
       ev.preventDefault();
       if (E.onPlan) E.onPlan(a.dataset.plan);

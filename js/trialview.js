@@ -1,6 +1,7 @@
-// The trial viewer of the home page: per plan group one trial's bench film, a closed-loop simulation of the same plan
-// drawn from the MuJoCo model with the hand's measured pose over it, the sphere's turn, and every plan group's
-// measured against simulated score (data/trials.json, data/trials/<id>.json and .bin, videos/trials/<id>.mp4).
+// The trial viewer of the home page: per morphology of the hand's trials on one controller one trial's bench film, closed-loop
+// simulations of the same plan under three contact models drawn from the MuJoCo model with the hand's measured pose over
+// them, the sphere's turn, and every morphology's measured against predicted score (data/trials.json,
+// data/trials/<id>.json and .bin, videos/trials/<id>.mp4).
 import { THREE, loadAssets, createViewer, buildHand, buildPost, ghostMaterial } from "./mjscene.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -13,11 +14,13 @@ function el(tag, attrs, parent) {
 }
 function text(s, x, y, attrs, parent) { const e = el("text", { x, y, "font-size": 14, ...attrs }, parent); e.textContent = s; return e; }
 const fmt = (x) => x.toFixed(2);
+const NAME = { point: "point contact", condim4: "condim4", pads: "sphere pads" };
 
 export async function initTrials(E) {
   const { video, canvas, chart, scatter } = E;
   const [A, index] = await Promise.all([loadAssets(), fetch("data/trials.json").then(r => r.json())]);
   let trial = null, frames = null, playing = true, camMode = true, camZ0 = 0, tgtZ0 = 0, playhead = null;
+  let model = [...E.model].find(r => r.checked)?.value || "pads";
 
   // ------------------------------------------------------------------ the scene
   const V = createViewer(canvas);
@@ -66,8 +69,8 @@ export async function initTrials(E) {
   function poseAt(t) {
     if (!frames) return;
     const f = trial.frames, k = Math.max(0, Math.min(trial.drop_mm.length - 1, Math.round(t * f.hz)));
-    pose(hands.sim, 0, f.n_sim, t, null);
-    pose(hands.hand, f.n_sim, f.n_hand, t, qOff);
+    pose(hands.sim, trial.models.indexOf(model) * f.n_sim, f.n_sim, t, null);
+    pose(hands.hand, trial.models.length * f.n_sim, f.n_hand, t, qOff);
     const drop = 1e-3 * trial.drop_mm[k];                 // the arm's rise since t = 0 moves the table and camera in P
     table.position.set(trial.post[0], trial.post[1], trial.post[2] + drop);
     V.floor.position.z = trial.post[2] + drop - 0.004;
@@ -103,9 +106,10 @@ export async function initTrials(E) {
     };
     tr.hands.forEach((h, k) => { if (k !== tr.shown) path(h.turn, { stroke: "#bbb", "stroke-width": 1.2 }); });
     path(tr.cmd, { stroke: "#777", "stroke-width": 1.5, "stroke-dasharray": "6 4" });
-    path(tr.sim, { stroke: PURPLE, "stroke-width": 2.2 });
+    path(tr.sim[model], { stroke: PURPLE, "stroke-width": 2.2 });
     path(tr.hands[tr.shown].turn, { stroke: "#000", "stroke-width": 2.2 });
-    const lg = [["Commanded", "#777", "6 4"], ["This trial", "#000", ""], ["Other trials", "#bbb", ""], ["Simulated run", PURPLE, ""]];
+    const lg = [["Commanded", "#777", "6 4"], ["This trial", "#000", ""], ["Other trials", "#bbb", ""],
+                [`Simulated run, ${NAME[model]}`, PURPLE, ""]];
     const x0 = CH.w < 700 ? 8 : CH.l + 12;
     let lx = x0, ly = 16;
     for (const [s, c, dash] of lg) {
@@ -119,7 +123,7 @@ export async function initTrials(E) {
     playhead.userData = { X };
   }
 
-  // ------------------------------------------------------------------ the scatter of all plan groups
+  // ------------------------------------------------------------------ the scatter of all morphologies
   function drawScatter() {
     scatter.innerHTML = "";
     const S = { n: 400, l: 50, r: 12, t: 12, b: 44, max: 0.85 };
@@ -130,20 +134,26 @@ export async function initTrials(E) {
     }
     el("rect", { x: S.l, y: S.t, width: S.n - S.l - S.r, height: S.n - S.t - S.b, fill: "none", stroke: "#000" }, scatter);
     el("line", { x1: X(0), y1: Y(0), x2: X(S.max), y2: Y(S.max), stroke: "#999", "stroke-dasharray": "4 4" }, scatter);
-    text("Simulated, friction 0.4", (S.l + S.n) / 2, S.n - 8, { "text-anchor": "middle" }, scatter);
+    text(`Predicted, ${NAME[model]}`, (S.l + S.n) / 2, S.n - 8, { "text-anchor": "middle" }, scatter);
     text("Measured on the hand", 14, (S.t + S.n - S.b) / 2, { "text-anchor": "middle",
          transform: `rotate(-90 14 ${(S.t + S.n - S.b) / 2})` }, scatter);
     const order = [...index.plans].sort((a, b) => (trial && a.id === trial.id) - (trial && b.id === trial.id));
     for (const p of order) {
-      const sel = trial && p.id === trial.id, r = sel ? 7 : 4.5, x = X(p.sim), y = Y(p.hand_mean);
+      const sel = trial && p.id === trial.id, r = sel ? 7 : 4.5, x = X(p.pred[model]), y = Y(p.hand_mean);
       const attrs = { fill: sel ? PURPLE : (p.lost ? "#fff" : "#000"), stroke: sel ? PURPLE : "#000", "stroke-width": 1.3,
                       cursor: "pointer" };
       const c = p.d_mm > 50 ? el("rect", { x: x - r * 0.9, y: y - r * 0.9, width: 1.8 * r, height: 1.8 * r, ...attrs }, scatter)
                             : el("circle", { cx: x, cy: y, r, ...attrs }, scatter);
-      el("title", {}, c).textContent = `${p.d_mm} mm sphere, (${p.xy[0]}, ${p.xy[1]}) mm, ${p.control}: hand ` +
-        `${p.hand_mean.toFixed(2)}, simulated ${p.sim.toFixed(2)}`;
+      el("title", {}, c).textContent = `${p.d_mm} mm sphere, morphology (${p.xy[0]}, ${p.xy[1]}) mm: hand ` +
+        `${p.hand_mean.toFixed(2)} over ${p.n} trial${p.n === 1 ? "" : "s"}, ${NAME[model]} ${p.pred[model].toFixed(2)}`;
       c.addEventListener("click", () => select(p.id));
     }
+    const ord = (k) => k === 1 ? "first" : k + (k % 10 === 2 && k !== 12 ? "nd" : k % 10 === 3 && k !== 13 ? "rd" : "th");
+    const st = (d) => { const s = index.sizes[d], m = s.models[model];
+      return `at ${d}&nbsp;mm, over ${s.morphologies} morphologies, the rank correlation was ${m.rho.toFixed(2)} and the ` +
+        `MAE ${m.mae.toFixed(2)}; ` + (m.best_rank === 1 ? "the first choice was the best tested morphology" :
+        `the first choice lost ${m.R1.toFixed(2)} and the best tested morphology ranked ${ord(m.best_rank)}`); };
+    if (E.fit) E.fit.innerHTML = `${NAME[model][0].toUpperCase() + NAME[model].slice(1)}: ${st("40")}; ${st("67")}.`;
   }
 
   // ------------------------------------------------------------------ selection and the clock
@@ -156,20 +166,27 @@ export async function initTrials(E) {
       for (const [name, p] of Object.entries(trial.mounts)) h.mounts[name].position.set(...p);
       for (const [d, g] of Object.entries(h.sizes)) g.visible = Math.abs(Number(d) - trial.d_mm) < 1;
     }
-    qOff.setFromAxisAngle(new THREE.Vector3(0, 1, 0), trial.hand_twist_offset_rad);
     poseAt(0);
     cameraView();
-    drawChart(); drawScatter();
-    const s = trial, run = s.sim_run, name = { pads: "sphere pads", point: "point contact" };
-    const runs = (m) => s.sim_runs.filter(r => r.model === m).map(r => r.held ? fmt(r.score) : "0 (drop)").join(", ");
-    const ended = s.trial.ended !== "end of schedule" ? ` It ended on the ${s.trial.ended}.` : "";
-    E.scores.innerHTML = `${s.d_mm} mm sphere, layout (${s.xy[0]}, ${s.xy[1]}) mm, ${s.control}. This trial scored
-      <b>${fmt(s.trial.score)}</b>; the plan's ${s.n} trial${s.n > 1 ? "s" : ""} averaged ${fmt(s.hand_mean)}.${ended}
-      The simulated score is ${fmt(s.sim)}, the mean of point contact (${runs("point")}) and sphere pads (${runs("pads")}).
-      The run drawn is ${name[run.model]} at seed ${run.seed}, ${run.held ? fmt(run.score) : "a drop"}.`;
-    video.src = s.video;
+    show();
+    video.src = trial.video;
     video.playbackRate = parseFloat(E.speed.value);
     if (playing && onScreen) video.play().catch(() => {});
+  }
+
+  function show() {
+    const s = trial, run = s.sims[model];
+    qOff.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.hand_twist_offset_rad[model]);
+    poseAt(trial.video_t0 + video.currentTime);
+    V.dirty = true;
+    drawChart(); drawScatter();
+    const runs = (m) => s.sims[m].runs.map(r => r.held ? fmt(r.score) : "0 (drop)").join(", ");
+    const ended = s.trial.ended !== "end of schedule" ? ` It ended on the ${s.trial.ended}.` : "";
+    E.scores.innerHTML = `${s.d_mm} mm sphere, morphology (${s.xy[0]}, ${s.xy[1]}) mm. This trial scored
+      <b>${fmt(s.trial.score)}</b>; the morphology's ${s.n} trial${s.n > 1 ? "s" : ""} averaged ${fmt(s.hand_mean)}.${ended}
+      Predicted: point contact ${fmt(s.pred.point)} (${runs("point")}), condim4 ${fmt(s.pred.condim4)}
+      (${runs("condim4")}) and sphere pads ${fmt(s.pred.pads)} (${runs("pads")}), each the mean of three seeds. The run
+      drawn is ${NAME[model]} at seed ${run.seed}, ${run.held ? fmt(run.score) : "a drop"}.`;
   }
 
   V.tick = () => {
@@ -197,18 +214,18 @@ export async function initTrials(E) {
   E.camview.addEventListener("click", () => { if (trial) cameraView(); });
   E.ghost.addEventListener("change", () => { hands.hand.root.visible = E.ghost.checked; V.dirty = true; });
   E.pick.addEventListener("change", () => select(E.pick.value));
+  for (const r of E.model) r.addEventListener("change", () => { if (r.checked) { model = r.value; if (trial) show(); } });
   let lastW = 0;
   window.addEventListener("resize", () => { const w = chart.clientWidth; if (trial && Math.abs(w - lastW) > 20) { lastW = w; drawChart(); } });
 
   for (const d of [40, 67]) {
     const og = document.createElement("optgroup");
     og.label = `${d} mm sphere`;
-    const ps = index.plans.filter(p => Math.abs(p.d_mm - d) < 1)
-      .sort((a, b) => a.xy[0] - b.xy[0] || a.xy[1] - b.xy[1] || a.control.localeCompare(b.control));
+    const ps = index.plans.filter(p => Math.abs(p.d_mm - d) < 1).sort((a, b) => a.xy[0] - b.xy[0] || a.xy[1] - b.xy[1]);
     for (const p of ps) {
       const o = document.createElement("option");
       o.value = p.id;
-      o.textContent = `(${p.xy[0]}, ${p.xy[1]}) mm, ${p.control}: hand ${fmt(p.hand_mean)}, simulated ${fmt(p.sim)}`;
+      o.textContent = `(${p.xy[0]}, ${p.xy[1]}) mm: hand ${fmt(p.hand_mean)} over ${p.n} trial${p.n === 1 ? "" : "s"}`;
       og.appendChild(o);
     }
     if (ps.length) E.pick.appendChild(og);
